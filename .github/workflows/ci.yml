@@ -14,6 +14,17 @@ on:
           - opensuse-leap
           - ubuntu-lts
 
+  # Weekly rebuild so that freshly published distro security fixes are picked
+  # up, scanned (Trivy) and patched (Copa) without waiting for a manual run.
+  schedule:
+    # Every Wednesday at 14:17 UTC. Tuesday is when SUSE/openSUSE publish the
+    # bulk of their SUSE-SU advisories (and LWN runs its "Security updates for
+    # Tuesday" roundup); Ubuntu USNs also cluster mid-week. Running the next
+    # afternoon gives the distro mirrors AND Trivy's vulnerability DB time to
+    # ingest those fixes before we scan/patch. The odd minute avoids GitHub's
+    # top-of-hour scheduling congestion (scheduled jobs can be delayed there).
+    - cron: '17 14 * * 3'
+
 permissions:
   contents: read
 
@@ -109,7 +120,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$FLAVOR_INPUT" == "all" ]]; then
+          # A `schedule` event has no `inputs.flavor`, so treat an empty value as
+          # "all". Without this, the weekly cron would produce an empty matrix
+          # and silently build nothing.
+          if [[ -z "$FLAVOR_INPUT" || "$FLAVOR_INPUT" == "all" ]]; then
             flavors="$(jq -c '[.[] | {flavor: .flavor}]' .github/flavors.json)"
           else
             flavors="$(jq -c --arg f "$FLAVOR_INPUT" '[.[] | select(.flavor == $f) | {flavor: .flavor}]' .github/flavors.json)"
