@@ -5,7 +5,7 @@
 # Author      : Vasil Kotsev
 # Updated     : 2026-11-07
 # ----------------------------------------------------------------------------------------
-FROM opensuse/leap:16.0
+FROM opensuse/leap:16.1
 
 ARG USERNAME=developer
 
