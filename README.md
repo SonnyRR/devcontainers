@@ -150,7 +150,7 @@ Note: the base image `opensuse/tumbleweed:latest` may include additional preinst
 | Path                  | `OpenSUSE/Leap/`                                |
 | Devcontainer template | `OpenSUSE/Leap/.devcontainer/devcontainer.json` |
 
-A variant of the image above, based on the stable `opensuse/leap:16.0` release
+A variant of the image above, based on the stable `opensuse/leap:16.1` release
 rather than the rolling `Tumbleweed` base. It provisions the same corporate trust
 setup, Microsoft package repo, toolchains, and developer defaults - and ships an
 equivalent ready-to-use `devcontainer.json` template. See `OpenSUSE/Leap/README.md`
@@ -207,12 +207,12 @@ tags built from `main`:
 | Flavor              | Image                 | Stable tags                                |
 | ------------------- | --------------------- | ------------------------------------------ |
 | OpenSUSE Tumbleweed | `opensuse-tumbleweed` | `latest`, `YYYY.MM.DD.N` (dated snapshots) |
-| OpenSUSE Leap       | `opensuse-leap`       | `latest`, `16.0`                           |
+| OpenSUSE Leap       | `opensuse-leap`       | `latest`, `16.1`                           |
 | Ubuntu LTS          | `ubuntu-lts`          | `latest`, `26.04`                          |
 
 - **Tumbleweed** uses date-based (`CalVer`) versioning: every `main` build produces a new,
   immutable `YYYY.MM.DD.N` snapshot (e.g. `2026.02.12.1`) and moves `latest` to it.
-- **Leap** and **Ubuntu** track a fixed version tag (`16.0` / `26.04`) that is overwritten
+- **Leap** and **Ubuntu** track a fixed version tag (`16.1` / `26.04`) that is overwritten
   with the newest content on each `main` build, alongside `latest`.
 - Every build (on any branch) also publishes an immutable tag equal to the full 40-char
   commit SHA, letting you pin an image to the exact commit it was built from.

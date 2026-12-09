@@ -14,7 +14,7 @@
     "dockerfile_path": "./OpenSUSE/Leap/Dockerfile",
     "context": ".",
     "versioning": "release",
-    "base_version": "16.0"
+    "base_version": "16.1"
   },
   {
     "name": "Ubuntu LTS",

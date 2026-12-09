@@ -3,9 +3,9 @@
 # ----------------------------------------------------------------------------------------
 # Description : OpenSUSE Leap based devcontainer image tailored for .NET/NodeJS ecosystems
 # Author      : Vasil Kotsev
-# Updated     : 2026-11-07
+# Updated     : 2026-12-09
 # ----------------------------------------------------------------------------------------
-FROM opensuse/leap:16.0
+FROM opensuse/leap:16.1
 
 ARG USERNAME=developer
 

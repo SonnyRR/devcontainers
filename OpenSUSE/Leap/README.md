@@ -1,6 +1,6 @@
 # 🦎 OpenSUSE Leap Devcontainer Image
 
-This directory contains the `Dockerfile` for a custom general-purpose devcontainer, based on `opensuse/leap:16.0`, alongside a template `devcontainer.json` for use in actual codebases.
+This directory contains the `Dockerfile` for a custom general-purpose devcontainer, based on `opensuse/leap:16.1`, alongside a template `devcontainer.json` for use in actual codebases.
 
 ## 📄 Devcontainer Template (with Sensible Defaults)
 
@@ -9,7 +9,7 @@ A ready-to-use `devcontainer.json` example ships at
 your project at `.devcontainer/devcontainer.json` to get a fully wired-up environment
 out of the box. The template configures:
 
-- **Image:** `docker.io/vkotzsev/opensuse-leap:latest` (pin to `16.0` for the
+- **Image:** `docker.io/vkotzsev/opensuse-leap:latest` (pin to `16.1` for the
   fixed-version tag)
 - **User:** runs as the non-root `developer` account
 - **Shell:** `Fish` set as the default VS Code integrated terminal profile
@@ -61,7 +61,7 @@ the core toolchain at container-create time.
 
 Why baked-in beats Features for the base image:
 
-- **Reproducibility.** A tagged image (e.g. `opensuse-leap:16.0`) is byte-identical
+- **Reproducibility.** A tagged image (e.g. `opensuse-leap:16.1`) is byte-identical
   for every developer who pulls it.
 - **Fast container startup.** No multi-minute per-create install step - `Reopen in
 Container` is essentially "pull and go".
@@ -143,7 +143,7 @@ What is provisioned at build time (high-level):
   - `OpenCode V2` (global `npm` install of `@opencode/cli`)
   - `Anthropic Claude Code CLI` (global `npm` install)
 
-Note: the base image `opensuse/leap:16.0` may include additional preinstalled OS packages not listed above.
+Note: the base image `opensuse/leap:16.1` may include additional preinstalled OS packages not listed above.
 
 ## 🧑‍💻 User & Shell Defaults
 
@@ -423,11 +423,11 @@ Published to `docker.io/vkotzsev/opensuse-leap`. This flavor tracks a fixed rele
 version:
 
 - `latest` - the most recent build from `main`
-- `16.0` - the pinned base version; overwritten on each `main` build with the newest content
+- `16.1` - the pinned base version; overwritten on each `main` build with the newest content
 
 Builds from non-`main` branches publish pre-release tags instead:
 
-- `beta-16.0-<short-sha>`
+- `beta-16.1-<short-sha>`
 - `beta-<branch>-<short-sha>`
 - `beta-<branch>-latest`
 
