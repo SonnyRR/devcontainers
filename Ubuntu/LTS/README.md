@@ -79,32 +79,29 @@ Container` is essentially "pull and go".
 
 What is provisioned at build time (high-level):
 
-- `.NET 10` is installed from Ubuntu's own `apt` feed; `.NET 11` from Ubuntu's
-  `dotnet/backports` PPA (Microsoft's package repo is not used)
 - Certificate and `TLS` tooling:
   - `CA certificates`
   - `Curl`
   - `OpenSSL`
   - `GPG` (signing & key management)
-
 - System and privilege tools:
-  - `Sudo`
-  - `Build Essential` (GCC/G++/Make toolchain)
+  - `sudo`
+  - `build-essential` (GCC/G++/Make toolchain)
+  - `btop`
 - Source control and remote access:
   - `Git`
-  - `GitHub CLI` (`gh`)
-  - `OpenSSH` (client)
-  - `Lazygit` (terminal UI for `Git`)
+  - `GitHub CLI`
+  - `OpenSSH`
+  - `Lazygit`
   - `Git Credential Manager` (configure `credential.helper` in your `~/.config/git/config`)
 - Terminal and shell experience:
-  - `Fish` shell (w/shell integration)
+  - `fish` (w/shell integration)
   - `fzf`
   - `ripgrep`
   - `fd`
-  - `zoxide` (smarter `cd`)
-  - `tmux` (terminal multiplexer)
-  - `ncdu` (disk usage analyzer)
-- `btop` (resource monitor)
+  - `zoxide`
+  - `tmux`
+  - `ncdu`
 - Developer `CLI` and editors:
   - `jq`
   - `awk` (GNU `gawk`)
@@ -112,7 +109,7 @@ What is provisioned at build time (high-level):
   - `SQLite`
   - `tree-sitter-cli` (global `npm` install)
 - File management & archives:
-  - `Yazi` (terminal file manager)
+  - `Yazi`
   - `7-Zip`
   - `unzip`
   - `tar`
@@ -122,18 +119,21 @@ What is provisioned at build time (high-level):
   - `Poppler` PDF tools (`poppler-utils`)
 - Language and platform toolchains:
   - `Python 3`
-  - `.NET SDK 10.0` (Ubuntu apt feed) & `.NET SDK 11.0` (Ubuntu .NET backports PPA)
+  - `.NET SDK 10.0` (Ubuntu apt feed)
+  - `.NET SDK 11.0` (Ubuntu .NET backports PPA)
   - `Node.js LTS` (via `FNM`)
-  - `pnpm` (via `Corepack`)
+  - `pnpm` (via `corepack`)
   - `LuaJIT`
   - .NET global tools:
     - `dotnet-ef`
     - `dotnet-outdated-tool`
     - `gitversion.tool`
-    - `nuke.globaltool`
+    - `fallout.globaltool`
     - `ilspycmd`
     - `easydotnet`
     - `git-credential-manager`
+    - `roslyn-language-server` (prerelease)
+    - `sharpdbg.cli`
 - Cloud and secrets tooling:
   - `Azure CLI`
   - `SOPS` (release binary)

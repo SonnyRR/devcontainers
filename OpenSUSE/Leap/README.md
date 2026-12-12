@@ -84,26 +84,26 @@ What is provisioned at build time (high-level):
   - `Curl`
   - `OpenSSL`
   - `GPG` (signing & key management)
-
 - System and privilege tools:
-  - `Sudo`
-  - Development toolchain (`patterns-devel-base-devel_basis`)
+  - `sudo`
+  - `patterns-devel-base-devel_basis`
   - `glibc`
   - `ICU`
+  - `btop`
 - Source control and remote access:
   - `Git`
-  - `GitHub CLI` (`gh`)
+  - `GitHub CLI`
   - `OpenSSH`
-  - `Lazygit` (terminal UI for `Git`)
+  - `Lazygit`
   - `Git Credential Manager` (configure `credential.helper` in your `~/.config/git/config`)
 - Terminal and shell experience:
-  - `Fish` shell (w/shell integration)
+  - `fish` (w/shell integration)
   - `fzf` (w/shell completion)
   - `ripgrep` (w/shell completion)
   - `fd` (w/shell completion)
-  - `zoxide` (smarter `cd`)
-  - `tmux` (terminal multiplexer)
-  - `ncdu` (disk usage analyzer)
+  - `zoxide`
+  - `tmux`
+  - `ncdu`
 - Developer `CLI` and editors:
   - `jq`
   - `awk` (GNU `gawk`)
@@ -111,7 +111,7 @@ What is provisioned at build time (high-level):
   - `SQLite`
   - `tree-sitter-cli` (global `npm` install)
 - File management & archives:
-  - `Yazi` (terminal file manager, w/shell completion)
+  - `Yazi` (w/shell completion)
   - `7-Zip`
   - `file`
 - Media & document tools:
@@ -120,17 +120,20 @@ What is provisioned at build time (high-level):
 - Language and platform toolchains:
   - `Python 3.13`
   - `.NET SDK 10.0`
-  - `Node.js LTS` (via `FNM`)
-  - `pnpm` (via `Corepack`)
+  - `.NET SDK 11.0`
+  - `Node.js LTS` (via `fnm`)
+  - `pnpm` (via `corepack`)
   - `LuaJIT`
   - .NET global tools:
     - `dotnet-ef`
     - `dotnet-outdated-tool`
     - `gitversion.tool`
-    - `nuke.globaltool`
+    - `fallout.globaltool`
     - `ilspycmd`
     - `easydotnet`
     - `git-credential-manager`
+    - `roslyn-language-server` (prerelease)
+    - `sharpdbg.cli`
 - Cloud and secrets tooling:
   - `Azure CLI`
   - `SOPS`

@@ -81,26 +81,27 @@ The current image is based on `opensuse/tumbleweed:latest` and includes:
   - `OpenSSL`
   - `GPG` (signing & key management)
 - System and privilege tools:
-  - `Sudo`
-  - Development toolchain (`patterns-devel-base-devel_basis`)
+  - `sudo`
+  - `patterns-devel-base-devel_basis`
   - `glibc`
   - `ICU`
+  - `btop`
 - Source control and remote access:
   - `Git`
-  - `GitHub CLI` (`gh`)
+  - `GitHub CLI`
   - `OpenSSH`
-  - `Lazygit` (terminal UI for `Git`)
+  - `Lazygit`
   - `Git Credential Manager` (`git-credential-manager`, configured via your own
     `~/.config/git/config` - see [Git Credential
     Manager](#-git-credential-manager))
 - Terminal and shell experience:
-  - `Fish` shell (w/shell integration)
-  - `FZF` (w/shell completion)
-  - `Ripgrep` (w/shell completion)
+  - `fish`
+  - `fzf` (w/shell completion)
+  - `ripgrep` (w/shell completion)
   - `fd` (w/shell completion)
-  - `zoxide` (smarter `cd`)
-  - `tmux` (terminal multiplexer)
-  - `ncdu` (disk usage analyzer)
+  - `zoxide`
+  - `tmux`
+  - `ncdu`
 - Developer `CLI` and editors:
   - `jq`
   - `awk` (GNU `gawk`)
@@ -108,7 +109,7 @@ The current image is based on `opensuse/tumbleweed:latest` and includes:
   - `SQLite`
   - `tree-sitter-cli` (global `npm` install)
 - File management & archives:
-  - `Yazi` (terminal file manager)
+  - `Yazi`
   - `7-Zip`
   - `file`
 - Media & document tools:
@@ -117,17 +118,20 @@ The current image is based on `opensuse/tumbleweed:latest` and includes:
 - Language and platform toolchains:
   - `Python 3.14`
   - `.NET SDK 10.0`
-  - `Node.js LTS` (via `FNM`)
-  - `pnpm` (via `Corepack`)
+  - `.NET SDK 11.0`
+  - `Node.js LTS` (via `fnm`)
+  - `pnpm` (via `corepack`)
   - `LuaJIT`
   - .NET global tools:
     - `dotnet-ef`
     - `dotnet-outdated-tool`
     - `gitversion.tool`
-    - `nuke.globaltool`
+    - `fallout.globaltool`
     - `ilspycmd`
     - `easydotnet`
     - `git-credential-manager`
+    - `roslyn-language-server` (prerelease)
+    - `sharpdbg.cli`
 - Cloud and secrets tooling:
   - `Azure CLI`
   - `SOPS`
