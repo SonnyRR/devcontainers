@@ -59,6 +59,9 @@ RUN install -m 0755 -d /etc/apt/keyrings && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
       > /etc/apt/sources.list.d/docker.list
 
+## Backports dotnet repository, needed to install newer versions of .NET SDK.
+RUN add-apt-repository ppa:dotnet/backports
+
 ## Install base developer toolchains.
 ## NOTE: On Ubuntu 26.04 the .NET SDK ships in the distro's own apt feed
 ## (Microsoft no longer publishes .NET to packages.microsoft.com for Ubuntu),
