@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------------------
 # Description : General-purpose Ubuntu-based devcontainer image tailored for .NET/NodeJS ecosystems
 # Author      : Vasil Kotsev
-# Updated     : 2026-11-07
+# Updated     : 2026-12-12
 # ---------------------------------------------------------------------------------------
 FROM ubuntu:26.04
 
@@ -273,6 +273,6 @@ RUN fish -lc 'fnm exec --using lts-latest corepack enable pnpm'
 RUN fish -lc 'dotnet dev-certs https -t'
 
 ## Provision global dotnet tools
-RUN fish -lc 'dotnet tool install -g dotnet-ef && dotnet tool install -g dotnet-outdated-tool && dotnet tool install -g gitversion.tool && dotnet tool install -g fallout.globaltool && dotnet tool install -g ilspycmd && dotnet tool install -g easydotnet && dotnet tool install -g git-credential-manager'
+RUN fish -lc 'dotnet tool install -g dotnet-ef && dotnet tool install -g dotnet-outdated-tool && dotnet tool install -g gitversion.tool && dotnet tool install -g fallout.globaltool && dotnet tool install -g ilspycmd && dotnet tool install -g easydotnet && dotnet tool install -g git-credential-manager && dotnet tool install -g roslyn-language-server --prerelease && dotnet tool install -g sharpdbg.cli'
 
 CMD ["/usr/bin/fish"]
