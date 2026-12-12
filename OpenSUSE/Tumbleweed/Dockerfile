@@ -91,6 +91,7 @@ RUN zypper -n in --no-recommends \
       gh \
       sqlite3 \
       dotnet-sdk-10.0 \
+      dotnet-sdk-11.0 \
       python314 \
       azure-cli \
       luajit \

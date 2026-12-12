@@ -114,6 +114,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       gh \
       sqlite3 \
       dotnet-sdk-10.0 \
+      dotnet-sdk-11.0 \
       acl \
       python3 \
       python3.14-venv \
