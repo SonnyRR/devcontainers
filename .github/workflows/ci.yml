@@ -123,8 +123,8 @@ jobs:
 
           echo "matrix=$(jq -c '{include: .}' <<< "$flavors")" >> "$GITHUB_OUTPUT"
 
-  publish-devbox-image:
-    name: Build & publish DevBox image
+  publish-devcontainer-image:
+    name: Build & publish Dev container image
     needs: prepare
     runs-on: ubuntu-latest
     # Manual runs: each flavor has its own environment (named after the flavor),
