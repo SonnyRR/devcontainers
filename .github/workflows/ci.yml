@@ -1,4 +1,4 @@
-name: Build & Publish Devcontainer Images
+name: Build & Publish Development Container Images
 
 on:
   # Manual runs: every flavor is proposed, and its own environment approval
