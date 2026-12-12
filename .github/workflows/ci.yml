@@ -137,8 +137,8 @@ jobs:
     permissions:
       contents: write
       packages: read
-      # Required to publish Trivy SARIF results to the code scanning Security tab.
-      security-events: write
+      # `security-events: write` is granted only to the SARIF upload step below;
+      # the build/push/tag steps don't need code-scanning write access.
     strategy:
       # Build each flavor independently — one flavor's failure must NOT cancel the
       # others. A factory publishes independent images; without this, e.g. an
@@ -277,16 +277,19 @@ jobs:
       # ---------------------------------------------------------------------------
       # Vulnerability scanning & auto-remediation pipeline:
       #
-      #   1. Trivy scans the just-pushed image (full vuln scan -> SARIF -> code
-      #      scanning) and again with an OS-packages-only, fixable-only JSON
-      #      report sized for Copacetic.
+      #   1. Trivy scans the just-pushed image with an OS-packages-only,
+      #      fixable-only JSON report sized for Copacetic.
       #   2. If fixable OS-package vulnerabilities were found, copa patches the
       #      image in place (adds a lightweight patch layer via apt/zypper/dnf)
       #      and pushes it alongside the original, together with an OpenVEX
       #      record of what it remediated.
-      #   3. A verify rescan acts as the release gate: the job fails if fixable
+      #   3. The final image (patched or original) is fully rescanned and its
+      #      SARIF results are uploaded to code scanning. This is deliberately
+      #      AFTER Copa so GHAS reflects the image that actually ships, not the
+      #      pre-patch build that was superseded a few steps earlier.
+      #   4. A second rescan acts as the release gate: the job fails if fixable
       #      HIGH/CRITICAL OS vulnerabilities remain after patching.
-      #   4. Only after the gate passes are the promoted tags (version + latest
+      #   5. Only after the gate passes are the promoted tags (version + latest
       #      on main, beta-* on branches) applied to the final image via
       #      `docker buildx imagetools create` (server-side, digest-based).
       #
@@ -294,35 +297,6 @@ jobs:
       # (GHSA-69fq-xp46-6x23); v0.35.0+ are the clean releases. The action is
       # therefore pinned to the immutable SHA of v0.36.0, never a mutable tag.
       # ---------------------------------------------------------------------------
-
-      - name: Scan image with Trivy (full vuln scan, SARIF output)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: image
-          image-ref: ${{ steps.version.outputs.repo }}:${{ github.sha }}
-          format: sarif
-          output: trivy-full.sarif
-          scanners: vuln
-          # .trivyignore.yaml suppresses SUSE Tumbleweed findings with
-          # unattainable fixed versions (outdated/stale SUSE advisory data;
-          # entries are keyed by advisory tracking ID, not CVE — see the file
-          # for details). Temporary until SUSE fixes its data.
-          trivyignores: .trivyignore.yaml
-          # Pin the scanner version explicitly rather than riding the action's
-          # per-release default; setup-trivy then caches the binary too.
-          # TRIVY_VERSION (workflow-level env) is the single source of truth.
-          version: ${{ env.TRIVY_VERSION }}
-
-      - name: Upload SARIF results to GitHub Code Scanning
-        # continue-on-error: code scanning upload requires GitHub Advanced
-        # Security on private repos; a missing GHAS license must not block
-        # releases. The actual release gate is the dedicated verify step below.
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
-        with:
-          sarif_file: trivy-full.sarif
-          # Distinct category per flavor keeps matrix uploads separate.
-          category: trivy-devcontainer-${{ matrix.flavor }}
 
       - name: Scan image with Trivy (fixable OS packages, JSON for Copa)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -417,6 +391,47 @@ jobs:
             final_image="${REPO}:copa-${SHA_TAG}"
           fi
           echo "final_image=${final_image}" >> "$GITHUB_OUTPUT"
+
+      # Report the image that actually ships: the SARIF scan runs against the
+      # Copa-patched image (or the original when nothing was patchable), so
+      # GHAS no longer shows findings that were remediated minutes earlier.
+      # It runs BEFORE the verify gate on purpose: a blocked release should
+      # still leave its findings in code scanning for triage.
+      - name: Scan final image with Trivy (full vuln scan, SARIF output)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.final.outputs.final_image }}
+          format: sarif
+          output: trivy-final.sarif
+          scanners: vuln
+          # Full inventory (no `ignore-unfixed`, no `vuln-type` restriction) is
+          # intentional: GHAS is the record of everything in the shipped image,
+          # including downstream findings Copa can never patch. Filtering them
+          # here would hide them, not fix them.
+          # .trivyignore.yaml suppresses SUSE Tumbleweed findings with
+          # unattainable fixed versions (stale advisory data; entries are keyed
+          # by advisory tracking ID, not CVE — see the file for details).
+          trivyignores: .trivyignore.yaml
+          # TRIVY_VERSION (workflow-level env) is the single source of truth.
+          version: ${{ env.TRIVY_VERSION }}
+
+      - name: Upload SARIF results to GitHub Code Scanning
+        # continue-on-error: code scanning upload requires GitHub Advanced
+        # Security on private repos; a missing GHAS license must not block
+        # releases. The actual release gate is the verify step below.
+        continue-on-error: true
+        # Least privilege: only this step needs code-scanning write access.
+        permissions:
+          contents: read
+          actions: read
+          security-events: write
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: trivy-final.sarif
+          # Same category as before: GitHub replaces the previous analysis for
+          # this flavor on re-upload instead of accumulating a second set.
+          category: trivy-devcontainer-${{ matrix.flavor }}
 
       # Release gate: fail if fixable HIGH/CRITICAL OS vulnerabilities remain
       # after patching. Failed promotion means the release/beta tags are never

@@ -231,10 +231,9 @@ Every published image is scanned and remediated automatically in CI — releases
 gated on the result:
 
 - **Scan.** Each build is scanned with
-  [Trivy](https://github.com/aquasecurity/trivy), pinned to a fixed version. The full
-  vulnerability scan is uploaded to GitHub's **code scanning** tab, and a second scan
-  collects **fixable OS-package vulnerabilities** (the only class that can be patched
-  in place).
+  [Trivy](https://github.com/aquasecurity/trivy), pinned to a fixed version. The first
+  scan collects **fixable OS-package vulnerabilities** (the only class that can be
+  patched in place).
 - **Patch.** If fixable OS-package vulnerabilities are found,
   [Copacetic](https://github.com/project-copacetic/copacetic) (`copa`) patches the
   image **without a full rebuild** — it applies a lightweight layer on top of the
@@ -242,6 +241,9 @@ gated on the result:
   upgrades exactly the vulnerable packages from the scan report, and pushes the
   result alongside the original. A record of what was remediated is emitted as an
   [OpenVEX](https://github.com/openvex/spec) artifact.
+- **Report.** The final image (patched or already-clean) is fully scanned and its
+  SARIF results are uploaded to GitHub's **code scanning** tab, so the alerts reflect
+  the image that actually ships rather than the pre-patch build that was superseded.
 - **Verify & gate.** The final image (patched or already-clean) is re-scanned before
   release. If fixable `HIGH`/`CRITICAL` OS-package vulnerabilities remain (e.g. no fix
   was published upstream yet), the release tags are **not** updated and the git
