@@ -1,9 +1,9 @@
 name: Build & Publish Devcontainer Images
 
 on:
-  # Manual runs: every flavor is proposed, and the DockerHub environment gate
-  # decides which ones actually build (approve the legs you want, reject the
-  # rest). No inputs — the old flavor choice is replaced by the approval gate.
+  # Manual runs: every flavor is proposed, and its own environment approval
+  # gate decides whether it builds (approve the flavors you want, reject the
+  # rest). No inputs — the old flavor choice is replaced by the approval gates.
   workflow_dispatch:
 
   # Weekly rebuild so that freshly published distro security fixes are picked
@@ -127,12 +127,13 @@ jobs:
     name: Build & publish DevBox image
     needs: prepare
     runs-on: ubuntu-latest
-    # Manual runs: each matrix leg becomes a deployment waiting for approval in
-    # the DockerHub environment — approve the flavors to build, reject the rest.
-    # Cron runs: the name resolves to "" (no environment), so all flavors build
-    # without a gate. Create the environment with yourself as required reviewer.
+    # Manual runs: each flavor has its own environment (named after the flavor),
+    # so every matrix leg gets an independent approval gate. Cron runs resolve to
+    # "" (no environment), so all flavors build unattended. Create all flavor
+    # environments with required reviewers before the first manual run — GitHub
+    # auto-creates unknown environments without any protection rules.
     environment:
-      name: ${{ github.event_name == 'workflow_dispatch' && 'DockerHub' || '' }}
+      name: ${{ github.event_name == 'workflow_dispatch' && matrix.flavor || '' }}
     permissions:
       contents: write
       packages: read
