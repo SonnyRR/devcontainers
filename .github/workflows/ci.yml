@@ -1,18 +1,10 @@
 name: Build & Publish Devcontainer Images
 
 on:
+  # Manual runs: every flavor is proposed, and the DockerHub environment gate
+  # decides which ones actually build (approve the legs you want, reject the
+  # rest). No inputs — the old flavor choice is replaced by the approval gate.
   workflow_dispatch:
-    inputs:
-      flavor:
-        description: Select image flavor
-        required: true
-        default: all
-        type: choice
-        options:
-          - all
-          - opensuse-tumbleweed
-          - opensuse-leap
-          - ubuntu-lts
 
   # Weekly rebuild so that freshly published distro security fixes are picked
   # up, scanned (Trivy) and patched (Copa) without waiting for a manual run.
@@ -115,26 +107,32 @@ jobs:
       - name: Resolve flavors to build
         id: set-matrix
         shell: bash
-        env:
-          FLAVOR_INPUT: ${{ inputs.flavor }}
         run: |
           set -euo pipefail
 
-          # A `schedule` event has no `inputs.flavor`, so treat an empty value as
-          # "all". Without this, the weekly cron would produce an empty matrix
-          # and silently build nothing.
-          if [[ -z "$FLAVOR_INPUT" || "$FLAVOR_INPUT" == "all" ]]; then
-            flavors="$(jq -c '[.[] | {flavor: .flavor}]' .github/flavors.json)"
-          else
-            flavors="$(jq -c --arg f "$FLAVOR_INPUT" '[.[] | select(.flavor == $f) | {flavor: .flavor}]' .github/flavors.json)"
+          # Flavor selection now happens at the environment approval gate on
+          # manual runs, not via a dispatch input. Both cron and manual runs
+          # therefore propose every flavor defined in flavors.json. On cron,
+          # the empty environment name means no gate applies, so all of them
+          # build unattended.
+          flavors="$(jq -c '[.[] | {flavor: .flavor}]' .github/flavors.json)"
+          if [[ "$(jq 'length' <<< "$flavors")" -eq 0 ]]; then
+            echo "::error::No flavors defined in .github/flavors.json" >&2
+            exit 1
           fi
 
-          echo "matrix=$(echo "$flavors" | jq -c '{include: .}')" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(jq -c '{include: .}' <<< "$flavors")" >> "$GITHUB_OUTPUT"
 
   publish-devbox-image:
     name: Build & publish DevBox image
     needs: prepare
     runs-on: ubuntu-latest
+    # Manual runs: each matrix leg becomes a deployment waiting for approval in
+    # the DockerHub environment — approve the flavors to build, reject the rest.
+    # Cron runs: the name resolves to "" (no environment), so all flavors build
+    # without a gate. Create the environment with yourself as required reviewer.
+    environment:
+      name: ${{ github.event_name == 'workflow_dispatch' && 'DockerHub' || '' }}
     permissions:
       contents: write
       packages: read
