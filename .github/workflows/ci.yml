@@ -27,7 +27,7 @@ permissions:
 # github.com/aquasecurity/trivy/releases/<version> and fails with
 # "unable to find '...'" when the tag does not exist verbatim.
 env:
-  TRIVY_VERSION: v0.76.2
+  TRIVY_VERSION: v0.77.0
 
 concurrency:
   group: ${{ github.workflow }} @ ${{ github.ref_name }}
