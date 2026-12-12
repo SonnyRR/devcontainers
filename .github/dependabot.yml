@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: docker
     directory: "/OpenSUSE/Tumbleweed"
     schedule:
-      interval: weekly
+      interval: daily
     labels:
       - dependencies
       - docker
@@ -11,7 +11,7 @@ updates:
   - package-ecosystem: docker
     directory: "/OpenSUSE/Leap"
     schedule:
-      interval: weekly
+      interval: daily
     labels:
       - dependencies
       - docker
@@ -19,7 +19,7 @@ updates:
   - package-ecosystem: docker
     directory: "/Ubuntu/LTS"
     schedule:
-      interval: weekly
+      interval: daily
     labels:
       - dependencies
       - docker
