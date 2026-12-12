@@ -5,7 +5,7 @@
 # Author      : Vasil Kotsev
 # Updated     : 2026-12-12
 # ----------------------------------------------------------------------------------------
-FROM opensuse/leap:16.1
+FROM opensuse/leap:16.1@sha256:90af7b645d646c8c48d562039294e7073ffee7597752b5d447505171d7d1a446
 
 ARG USERNAME=developer
 
