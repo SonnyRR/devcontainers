@@ -59,13 +59,25 @@ RUN install -m 0755 -d /etc/apt/keyrings && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
       > /etc/apt/sources.list.d/docker.list
 
-## Backports dotnet repository, needed to install newer versions of .NET SDK.
-RUN add-apt-repository ppa:dotnet/backports
+## Register the Ubuntu .NET backports PPA for .NET 11, which is not in Ubuntu
+## 26.04's built-in apt feed. Instead of add-apt-repository (which is absent from
+## the minimal image), use the same GPG-signed keyring + apt repo pattern as gh,
+## yazi and docker above. Canonical maintains this PPA; it is compatible with the
+## built-in feed, so no apt pinning is needed.
+## PPA signing key: 45A3F127159BE9E5017811C62125B164E8E5D3FA
+## See: https://launchpad.net/~dotnet/+archive/ubuntu/backports
+##      https://learn.microsoft.com/dotnet/core/install/linux-ubuntu-install#ubuntu-2604
+RUN install -m 0755 -d /etc/apt/keyrings && \
+    curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x45A3F127159BE9E5017811C62125B164E8E5D3FA' \
+      | gpg --dearmor -o /etc/apt/keyrings/dotnet-backports.gpg && \
+    chmod go+r /etc/apt/keyrings/dotnet-backports.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/dotnet-backports.gpg] https://ppa.launchpadcontent.net/dotnet/backports/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+      > /etc/apt/sources.list.d/dotnet-backports.list
 
 ## Install base developer toolchains.
-## NOTE: On Ubuntu 26.04 the .NET SDK ships in the distro's own apt feed
-## (Microsoft no longer publishes .NET to packages.microsoft.com for Ubuntu),
-## so dotnet-sdk-10.0 is installed straight from apt here.
+## NOTE: On Ubuntu 26.04, dotnet-sdk-10.0 comes from the distro's own apt feed,
+## while dotnet-sdk-11.0 comes from the dotnet/backports PPA above. Microsoft no
+## longer publishes .NET to packages.microsoft.com for Ubuntu 24.04+.
 ## The lib*/font packages are the headless-browser (Playwright) runtime deps;
 ## the *t64 suffixes are the Ubuntu 26.04+ time_t-transition package names.
 RUN apt-get update && apt-get install -y --no-install-recommends \

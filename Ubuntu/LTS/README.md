@@ -79,7 +79,8 @@ Container` is essentially "pull and go".
 
 What is provisioned at build time (high-level):
 
-- `.NET` is installed from Ubuntu's own `apt` feed (Microsoft's package repo is not used)
+- `.NET 10` is installed from Ubuntu's own `apt` feed; `.NET 11` from Ubuntu's
+  `dotnet/backports` PPA (Microsoft's package repo is not used)
 - Certificate and `TLS` tooling:
   - `CA certificates`
   - `Curl`
@@ -121,7 +122,7 @@ What is provisioned at build time (high-level):
   - `Poppler` PDF tools (`poppler-utils`)
 - Language and platform toolchains:
   - `Python 3`
-  - `.NET SDK 10.0`
+  - `.NET SDK 10.0` (Ubuntu apt feed) & `.NET SDK 11.0` (Ubuntu .NET backports PPA)
   - `Node.js LTS` (via `FNM`)
   - `pnpm` (via `Corepack`)
   - `LuaJIT`
