@@ -137,8 +137,8 @@ jobs:
     permissions:
       contents: write
       packages: read
-      # `security-events: write` is granted only to the SARIF upload step below;
-      # the build/push/tag steps don't need code-scanning write access.
+      # Required to publish Trivy SARIF results to the code scanning Security tab.
+      security-events: write
     strategy:
       # Build each flavor independently — one flavor's failure must NOT cancel the
       # others. A factory publishes independent images; without this, e.g. an
@@ -421,11 +421,6 @@ jobs:
         # Security on private repos; a missing GHAS license must not block
         # releases. The actual release gate is the verify step below.
         continue-on-error: true
-        # Least privilege: only this step needs code-scanning write access.
-        permissions:
-          contents: read
-          actions: read
-          security-events: write
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           sarif_file: trivy-final.sarif
