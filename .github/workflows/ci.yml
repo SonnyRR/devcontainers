@@ -311,10 +311,9 @@ jobs:
           # Fixable-only: unfixed findings are upstream/base-image issues that
           # cannot be remediated here; gate policy excludes them.
           ignore-unfixed: true
-          # Same suppression as the SARIF scan above: without it Copa would
-          # fail-closed trying to update packages to fixed versions that are
-          # absent from the Tumbleweed update repos (tack 6.3.20220416-16.1;
-          # see .trivyignore.yaml).
+          # Keep in sync with the SARIF scan above. .trivyignore.yaml is
+          # currently empty (all phantom-fix entries were retired once the
+          # Tumbleweed repos carried their advertised fixes).
           trivyignores: .trivyignore.yaml
           version: ${{ env.TRIVY_VERSION }}
 
@@ -409,9 +408,8 @@ jobs:
           # intentional: GHAS is the record of everything in the shipped image,
           # including downstream findings Copa can never patch. Filtering them
           # here would hide them, not fix them.
-          # .trivyignore.yaml suppresses SUSE Tumbleweed findings with
-          # unattainable fixed versions (stale advisory data; entries are keyed
-          # by advisory tracking ID, not CVE — see the file for details).
+          # .trivyignore.yaml is currently empty but stays wired up as the
+          # single place to suppress future stale SUSE advisory data.
           trivyignores: .trivyignore.yaml
           # TRIVY_VERSION (workflow-level env) is the single source of truth.
           version: ${{ env.TRIVY_VERSION }}
@@ -443,7 +441,7 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
           # Keep the gate consistent with the report that drove the patching
-          # (see .trivyignore.yaml for the false-positive rationales).
+          # (both read .trivyignore.yaml, currently empty).
           trivyignores: .trivyignore.yaml
           version: ${{ env.TRIVY_VERSION }}
 

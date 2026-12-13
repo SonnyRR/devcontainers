@@ -1,6 +1,10 @@
 # Trivy vulnerability suppressions, consumed by every trivy-action step in
 # .github/workflows/ci.yml via the `trivyignores` input.
 #
+# No suppressions are active at present — the list is intentionally empty.
+# Keep this file (and the workflow's `trivyignores` inputs) so a future SUSE
+# data regression can be suppressed in one place without touching ci.yml.
+#
 # Format: https://trivy.dev/latest/docs/configuration/filtering/#ignore-vulnerabilities-in-yaml
 #
 # ---------------------------------------------------------------------------
@@ -15,37 +19,16 @@
 # the previous `id: CVE-2022-29458` suppression was silently inert because
 # the finding was reported as "openSUSE-SU-2024:12020-1" all along.
 #
-# Context (Nov 2026): trivy-db PR #674 (merged 2026-11-10) regenerated the
-# SUSE CVRF data and added a CSAF source; the rebuilt DB (~2026-11-16)
-# started emitting "… on GA media" advisories whose fixed EVRs are absent
-# from the live Tumbleweed update repositories (verified 404 on 2026-11-17).
-# `zypper up` then has no update candidate while Trivy still reports the
-# package as *fixable*, so Copacetic fails closed ("downloaded package
-# … lower than required …") and the release gate never runs. Each entry
-# below suppresses one such unattainable-fixed-version advisory; remove it
-# once the update repo carries the advertised version or SUSE corrects the
-# data. The purls cover every binary subpackage of the advisory, because
-# which of them an image snapshot contains changes over time.
+# History: trivy-db PR #674 (merged 2026-11-10) regenerated the SUSE CVRF
+# data and added a CSAF source; the rebuilt DB started emitting "… on GA
+# media" advisories whose fixed EVRs were absent from the live Tumbleweed
+# update repos. zypper then had no update candidate while Trivy reported the
+# package as *fixable*, so Copacetic failed closed and the release gate never
+# ran. Three entries suppressed tack, git and glibc; all have been retired:
+# SUSE corrected the tack advisory (rev 5, 2026-11-29) and the repo now
+# carries git 2.56.1-1.1, glibc 2.44-5.1 and tack 1.11.20251210-119.1/120.1.
+# Cover every binary subpackage of an advisory with purls, because which of
+# them an image snapshot contains changes over time.
 # ---------------------------------------------------------------------------
 
-vulnerabilities:
-  # openSUSE-SU-2024:12020-1 — tack / CVE-2022-29458
-  # SUSE's CVE page (https://www.suse.com/security/cve/CVE-2022-29458.html)
-  # still lists `tack >= 6.3.20220416-16.1` for the Tumbleweed row. That EVR
-  # belongs to the ncurses source package, from which SLE's tack subpackage
-  # is built. Tumbleweed has since repackaged tack as a standalone project
-  # (currently 1.11.20251210-116.1); rpmvercmp orders 1.11... < 6.3..., so
-  # the current, patched package is flagged as vulnerable *and fixable*
-  # with an unattainable version. The ncurses binaries from this advisory
-  # are NOT listed: their installed versions (6.5.x) compare above the
-  # 6.3.20220416 fixed EVR and are never flagged.
-  #
-  # Reported to SUSE (security@suse.de; underlying ncurses fix: SUSE bug
-  # 1198627) — remove this entry once SUSE updates the Tumbleweed row and
-  # it propagates into the Trivy DB.
-  # Trivy maintainer's analysis:
-  # https://github.com/aquasecurity/trivy/discussions/11590#discussioncomment-19655115
-  - id: "openSUSE-SU-2024:12020-1"
-    purls:
-      - "pkg:rpm/opensuse/tack"
-    statement: SUSE data for Tumbleweed lists an ncurses-lineage fixed version (outdated row); standalone tack is unaffected and already at the highest published version.
+vulnerabilities: []
