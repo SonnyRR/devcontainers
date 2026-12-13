@@ -49,27 +49,3 @@ vulnerabilities:
     purls:
       - "pkg:rpm/opensuse/tack"
     statement: SUSE data for Tumbleweed lists an ncurses-lineage fixed version (outdated row); standalone tack is unaffected and already at the highest published version.
-
-  # openSUSE-SU-2026:12539-1 — glibc 2.44-4.1 (openSUSE-Tumbleweed-2026-12539)
-  # Fixes CVE-2026-84243. Fixed EVR 2.44-4.1 is absent from the live Tumbleweed
-  # update repo (glibc-2.44-4.1.x86_64.rpm 404s), so zypper has no candidate at
-  # that exact version while installed subpackages below 2.44-4.1 are reported
-  # as fixable.
-  # (Older glibc advisories — 2.44-2.1 / 2026:11787, 2.44-3.1 / 2026:12072 —
-  # do not flag the current image; extend this file if the snapshot drifts
-  # back below their fixed EVRs.)
-  - id: "openSUSE-SU-2026:12539-1"
-    purls:
-      - "pkg:rpm/opensuse/glibc"
-      - "pkg:rpm/opensuse/glibc-devel"
-      - "pkg:rpm/opensuse/glibc-devel-static"
-      - "pkg:rpm/opensuse/glibc-extra"
-      - "pkg:rpm/opensuse/glibc-gconv-modules-extra"
-      - "pkg:rpm/opensuse/glibc-html"
-      - "pkg:rpm/opensuse/glibc-i18ndata"
-      - "pkg:rpm/opensuse/glibc-info"
-      - "pkg:rpm/opensuse/glibc-lang"
-      - "pkg:rpm/opensuse/glibc-locale"
-      - "pkg:rpm/opensuse/glibc-locale-base"
-      - "pkg:rpm/opensuse/glibc-profile"
-    statement: The advertised fixed version 2.44-4.1 is absent from the Tumbleweed update repositories, so zypper has no update candidate and the finding is unpatchable (phantom fix); real remediation lands when the repo carries the version.

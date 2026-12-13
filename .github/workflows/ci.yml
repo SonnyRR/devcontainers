@@ -313,8 +313,8 @@ jobs:
           ignore-unfixed: true
           # Same suppression as the SARIF scan above: without it Copa would
           # fail-closed trying to update packages to fixed versions that are
-          # absent from the Tumbleweed update repos (tack 6.3.20220416-16.1,
-          # glibc 2.44-4.1; see .trivyignore.yaml).
+          # absent from the Tumbleweed update repos (tack 6.3.20220416-16.1;
+          # see .trivyignore.yaml).
           trivyignores: .trivyignore.yaml
           version: ${{ env.TRIVY_VERSION }}
 
