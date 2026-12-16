@@ -3,13 +3,12 @@
 # ---------------------------------------------------------------------------------------
 # Description : General-purpose Ubuntu-based devcontainer image tailored for .NET/NodeJS ecosystems
 # Author      : Vasil Kotsev
-# Updated     : 2026-12-12
+# Updated     : 2026-12-16
 # ---------------------------------------------------------------------------------------
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 ARG USERNAME=developer
 ARG DEBIAN_FRONTEND=noninteractive
-## Single place to bump the pinned asdf version (used by the download below).
 ARG ASDF_VERSION=0.20.2
 
 ## Refresh software repositories, update packages & install pre-requisites for
@@ -77,11 +76,8 @@ RUN install -m 0755 -d /etc/apt/keyrings && \
       > /etc/apt/sources.list.d/dotnet-backports.list
 
 ## Install base developer toolchains.
-## NOTE: On Ubuntu 26.04, dotnet-sdk-10.0 comes from the distro's own apt feed,
-## while dotnet-sdk-11.0 comes from the dotnet/backports PPA above. Microsoft no
-## longer publishes .NET to packages.microsoft.com for Ubuntu 24.04+.
-## The lib*/font packages are the headless-browser (Playwright) runtime deps;
-## the *t64 suffixes are the Ubuntu 26.04+ time_t-transition package names.
+## NOTE: lib*/font packages are the headless-browser runtime deps while the
+## *t64 suffixes are the Ubuntu 26.04+ time_t-transition package names.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       sudo \
       build-essential \
@@ -147,7 +143,7 @@ RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb -o /tmp/install-azure-cli.sh &&
     rm -f /tmp/install-azure-cli.sh
 
 ## Install the Docker CLI client + compose + buildx plugins (Docker-outside-of-Docker).
-## NOTE: Only the client side is installed; the Docker daemon runs on the host and the
+## NOTE: Only the client side is installed. The Docker daemon runs on the host and the
 ## socket is bind-mounted into the container at devcontainer-create time.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       docker-ce-cli \
@@ -192,7 +188,7 @@ RUN set -eux; \
     ln -s "/opt/nvim-linux-${nvim_arch}/bin/nvim" /usr/local/bin/nvim; \
     rm -f /tmp/nvim.tar.gz
 
-## Install asdf (pinned release binary) as the single version manager.
+## Install asdf as the single version manager.
 RUN set -eux; \
     case "$(uname -m)" in \
       x86_64) asdf_arch=amd64 ;; \
@@ -208,7 +204,7 @@ RUN set -eux; \
 RUN useradd -m -s /usr/bin/fish "$USERNAME"
 
 ## Create the docker group for Docker-outside-of-Docker and grant the developer
-## user access; the runtime helper (see docker-socket-init.sh) re-applies it at
+## user access. The runtime helper (see docker-socket-init.sh) re-applies it at
 ## devcontainer create & start, preferring this group for socket GID alignment
 ## and granting a GID-0-socket user an ACL (or, where the engine's proxy socket
 ## does not support ACLs, e.g. Docker Desktop on macOS, chmod 0666 instead).
@@ -229,7 +225,7 @@ RUN getent group wheel >/dev/null || groupadd wheel && \
 ## Run the Docker-outside-of-Docker socket access helper and allow the developer
 ## user to run it without a password (mirrors the passwd-bootstrap NOPASSWD rule).
 ## NOTE: acl is required by the helper for GID-0 sockets on filesystems that
-## support POSIX ACLs (rootless Podman, OrbStack); where the engine's proxy
+## support POSIX ACLs (rootless Podman, OrbStack), where the engine's proxy
 ## socket has no ACL support (Docker Desktop on macOS) the helper falls back to
 ## chmod 0666.
 ## See: Shared/docker-socket-init.sh
@@ -239,8 +235,8 @@ RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
     printf '%s\n' "$USERNAME ALL=(root) NOPASSWD: /usr/local/bin/docker-socket-init.sh" > /etc/sudoers.d/12-docker-socket-init && \
     chmod 0440 /etc/sudoers.d/12-docker-socket-init
 
-## Install the image's asdf defaults. Files under /etc/asdf are the system defaults;
-## the symlinks in $HOME make them the user's starting point while keeping
+## Install the image's asdf defaults. Files under /etc/asdf are the system defaults.
+## The symlinks in $HOME make them the user's starting point while keeping
 ## ~/.tool-versions, ~/.default-npm-packages & ~/.asdfrc trivially replaceable by
 ## dotfiles (`ln -sf`) or editable in place for a custom default.
 COPY Shared/asdf/ /etc/asdf/

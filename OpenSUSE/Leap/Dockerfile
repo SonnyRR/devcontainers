@@ -3,12 +3,11 @@
 # ----------------------------------------------------------------------------------------
 # Description : OpenSUSE Leap based devcontainer image tailored for .NET/NodeJS ecosystems
 # Author      : Vasil Kotsev
-# Updated     : 2026-12-12
+# Updated     : 2026-12-16
 # ----------------------------------------------------------------------------------------
 FROM opensuse/leap:16.1@sha256:90af7b645d646c8c48d562039294e7073ffee7597752b5d447505171d7d1a446
 
 ARG USERNAME=developer
-## Single place to bump the pinned asdf version (used by the download below).
 ARG ASDF_VERSION=0.20.2
 
 ## Refresh software repositories & install pre-requisites for
@@ -41,6 +40,7 @@ RUN zypper -n addrepo https://cli.github.com/packages/rpm/gh-cli.repo && \
     zypper -n --gpg-auto-import-keys ref
 
 ## Install base developer toolchains.
+## NOTE: lib*/font packages are the headless-browser runtime deps.
 RUN zypper -n in --no-recommends \
       sudo \
       icu \
@@ -105,7 +105,7 @@ RUN zypper -n in --no-recommends \
       docker-compose \
     && zypper -n clean -a
 
-## Install asdf (pinned release binary) as the single version manager.
+## Install asdf as the single version manager.
 RUN set -eux; \
     case "$(uname -m)" in \
       x86_64) asdf_arch=amd64 ;; \
@@ -121,7 +121,7 @@ RUN set -eux; \
 RUN useradd -m -s /usr/bin/fish "$USERNAME"
 
 ## Create the docker group for Docker-outside-of-Docker and grant the developer
-## user access; the runtime helper (see docker-socket-init.sh) re-applies it at
+## user access. The runtime helper (see docker-socket-init.sh) re-applies it at
 ## devcontainer create & start, preferring this group for socket GID alignment
 ## and granting a GID-0-socket user an ACL (or, where the engine's proxy socket
 ## does not support ACLs, e.g. Docker Desktop on macOS, chmod 0666 instead).
@@ -142,10 +142,10 @@ RUN getent group wheel >/dev/null || groupadd wheel && \
 ## Run the Docker-outside-of-Docker socket access helper and allow the developer
 ## user to run it without a password (mirrors the passwd-bootstrap NOPASSWD rule).
 ## NOTE: acl is required by the helper for GID-0 sockets on filesystems that
-## support POSIX ACLs (rootless Podman, OrbStack); where the engine's proxy
+## support POSIX ACLs (rootless Podman, OrbStack), where the engine's proxy
 ## socket has no ACL support (Docker Desktop on macOS) the helper falls back to
 ## chmod 0666. docker-buildx is the CLI's buildx plugin (only the host daemon
-## runs in the container; the daemon is socket-mounted).
+## runs in the container, the daemon is socket-mounted).
 ## See: Shared/docker-socket-init.sh
 COPY Shared/docker-socket-init.sh /usr/local/bin/docker-socket-init.sh
 RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
@@ -153,7 +153,7 @@ RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
     printf '%s\n' "$USERNAME ALL=(root) NOPASSWD: /usr/local/bin/docker-socket-init.sh" > /etc/sudoers.d/12-docker-socket-init && \
     chmod 0440 /etc/sudoers.d/12-docker-socket-init
 
-## Install the image's asdf defaults. Files under /etc/asdf are the system defaults;
+## Install the image's asdf defaults. Files under /etc/asdf are the system defaults.
 ## the symlinks in $HOME make them the user's starting point while keeping
 ## ~/.tool-versions, ~/.default-npm-packages & ~/.asdfrc trivially replaceable by
 ## dotfiles (`ln -sf`) or editable in place for a custom default.
