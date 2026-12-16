@@ -5,4 +5,4 @@
 # Personal dotfiles can replace ~/.tool-versions with their own file or symlink.
 # Future runtimes get their own line here, but the image build installs only
 # nodejs until their build dependencies are added.
-nodejs 24
+nodejs 26
