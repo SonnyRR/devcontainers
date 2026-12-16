@@ -106,10 +106,6 @@ RUN zypper -n in --no-recommends \
     && zypper -n clean -a
 
 ## Install asdf (pinned release binary) as the single version manager.
-## NOTE: Leap's official repos do not package asdf (unlike Tumbleweed), so the
-## release binary is pinned via the ASDF_VERSION ARG at the top of this file.
-## The Go rewrite (0.16+) needs no shell integration - shims on PATH are
-## sufficient, so NodeJS/npm work from tasks, lifecycle hooks & docker exec too.
 RUN set -eux; \
     case "$(uname -m)" in \
       x86_64) asdf_arch=amd64 ;; \
@@ -219,14 +215,10 @@ ENV SHELL=/usr/bin/fish \
 
 USER $USERNAME
 
-## Set up NodeJS via asdf. The major line is pinned in /etc/asdf/.tool-versions;
-## asdf resolves the newest release in that line, and asdf-nodejs installs the
-## globals from ~/.default-npm-packages (reshimming them automatically).
+## Provision SDKs and runtimes managed by asdf.
 RUN set -eux; \
-    NODE_VER="$(awk '$1 == "nodejs" { print $2; exit }' /etc/asdf/.tool-versions)"; \
-    test -n "$NODE_VER"; \
     asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git; \
-    asdf install nodejs "$NODE_VER"
+    asdf install
 
 ## Enable pnpm via corepack and expose its shim.
 RUN corepack enable pnpm && asdf reshim nodejs
