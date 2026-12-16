@@ -194,14 +194,10 @@ ENV SHELL=/usr/bin/fish \
 
 USER $USERNAME
 
-## Set up NodeJS via asdf. The major line is pinned in /etc/asdf/.tool-versions;
-## asdf resolves the newest release in that line, and asdf-nodejs installs the
-## globals from ~/.default-npm-packages (reshimming them automatically).
+## Provision SDKs and runtimes managed by asdf.
 RUN set -eux; \
-    NODE_VER="$(awk '$1 == "nodejs" { print $2; exit }' /etc/asdf/.tool-versions)"; \
-    test -n "$NODE_VER"; \
     asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git; \
-    asdf install nodejs "$NODE_VER"
+    asdf install
 
 ## Enable pnpm via corepack and expose its shim.
 RUN corepack enable pnpm && asdf reshim nodejs
