@@ -123,7 +123,7 @@ What is provisioned at build time (high-level):
   - `Python 3.14`
   - `.NET SDK 10.0`
   - `.NET SDK 11.0`
-  - `Node.js LTS` (via `fnm`)
+  - `Node.js LTS` (via `asdf`)
   - `pnpm` (via `corepack`)
   - `LuaJIT`
   - .NET global tools:

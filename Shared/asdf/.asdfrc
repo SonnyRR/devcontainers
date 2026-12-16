@@ -1,0 +1,2 @@
+# Enable .nvmrc/.node-version fallback, matching the old fnm --use-on-cd hook.
+legacy_version_file = yes

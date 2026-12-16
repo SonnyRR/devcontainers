@@ -1,0 +1,6 @@
+# Image defaults installed by `npm install -g` during `asdf install nodejs`.
+# Replace ~/.default-npm-packages with your own file or symlink to extend/override.
+corepack@latest
+@opencode/cli
+@anthropic-ai/claude-code
+tree-sitter-cli

@@ -35,6 +35,55 @@ The core toolchain, however, always comes from the image - for example,
 Docker-outside-of-Docker (the `docker` CLI client plus a bind-mounted host socket) is
 baked into every flavor rather than pulled in via the `docker-outside-of-docker` Feature.
 
+## 🧩 Version management with `asdf`
+
+`Node.js` is managed with [asdf](https://asdf-vm.com/) (Go rewrite). Tumbleweed takes
+it from the official zypper repo (`0.20.2`); Leap and Ubuntu pin the `v0.20.2` release
+binary because their official repos do not package it. To bump the binary, change
+the `ASDF_VERSION` ARG at the top of those two Dockerfiles; Tumbleweed follows the
+distro package. Its shim directory is on the image's `PATH` via `ENV`, so **no shell
+integration is needed** - `node`, `npm` and `pnpm` work in VS Code tasks, debuggers,
+devcontainer lifecycle hooks and `docker exec`, not just in interactive terminals.
+
+The images ship replaceable defaults under `/etc/asdf`, symlinked into the `developer`
+home. They are starting points, not locks:
+
+| Home symlink | Image default | Purpose |
+| --- | --- | --- |
+| `~/.tool-versions` | `/etc/asdf/.tool-versions` | `nodejs 24` - a major-line pin; asdf resolves the newest release in that line at install time, with no build-time lookup |
+| `~/.default-npm-packages` | `/etc/asdf/.default-npm-packages` | `corepack@latest`, `@opencode/cli`, `@anthropic-ai/claude-code`, `tree-sitter-cli` - installed by `asdf install nodejs` |
+| `~/.asdfrc` | `/etc/asdf/.asdfrc` | `legacy_version_file = yes`, keeping `.nvmrc`/`.node-version` switching |
+
+Your dotfiles can replace any symlink with a plain `ln -sf` (then run `asdf install`
+to apply it), or you can extend the default by editing the file under `/etc/asdf`
+in place. A project's own
+`.tool-versions` (or `.nvmrc`/`.node-version`) still takes precedence over the home
+default.
+
+Runtime pins are kept in `Shared/asdf/.tool-versions` (baked to
+`/etc/asdf/.tool-versions`): change `nodejs 24` there to move to another major line.
+There is no build-time version lookup - asdf resolves the newest release within the
+pinned line. Dependabot only tracks the Dockerfile base images; it cannot update
+`.tool-versions` ([dependabot-core#1033](https://github.com/dependabot/dependabot-core/issues/1033)),
+so this pin is bumped by hand for now. Future `erlang`/`elixir` pins belong in the
+same file; the image build still installs only nodejs until their build dependencies
+are added.
+
+Only the **nodejs** plugin is installed by default. To add another runtime, add its
+pin to `.tool-versions`, install its plugin, then run `asdf install`; note that
+Erlang/OTP is compiled from source via `kerl` and needs distro build dependencies:
+
+```sh
+asdf plugin add erlang https://github.com/asdf-vm/asdf-erlang.git
+asdf plugin add elixir https://github.com/asdf-vm/asdf-elixir.git
+asdf install
+# after installing an executable outside asdf (npm -g, mix escript.install, corepack):
+asdf reshim nodejs   # or: asdf reshim elixir
+```
+
+`ASDF_DATA_DIR` is `~/.asdf` (set via `ENV`), and `ASDF_<TOOL>_VERSION` can be used
+per process to override `.tool-versions` without editing a file.
+
 ## 🐳 Images
 
 > [!NOTE]
@@ -119,7 +168,7 @@ The current image is based on `opensuse/tumbleweed:latest` and includes:
   - `Python 3.14`
   - `.NET SDK 10.0`
   - `.NET SDK 11.0`
-  - `Node.js LTS` (via `fnm`)
+  - `Node.js LTS` (via `asdf`)
   - `pnpm` (via `corepack`)
   - `LuaJIT`
   - .NET global tools:
@@ -174,7 +223,7 @@ images above, and a matching ready-to-use `devcontainer.json` template. Key dist
 differences: `.NET 10` is installed from Ubuntu's own apt feed and `.NET 11` from
 Ubuntu's `dotnet/backports` PPA (Microsoft no longer publishes `.NET` to
 `packages.microsoft.com` for Ubuntu 24.04+), the `Azure CLI` is installed
-via Microsoft's maintained installer, and `fnm`/`sops` are pulled as release binaries
+via Microsoft's maintained installer, and `asdf`/`sops` are pulled as release binaries
 since they are not packaged in apt. See `Ubuntu/LTS/README.md` for the full breakdown.
 
 ## 🔐 Git Credential Manager
