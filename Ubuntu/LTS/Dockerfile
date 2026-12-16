@@ -9,6 +9,8 @@ FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5
 
 ARG USERNAME=developer
 ARG DEBIAN_FRONTEND=noninteractive
+## Single place to bump the pinned asdf version (used by the download below).
+ARG ASDF_VERSION=0.20.2
 
 ## Refresh software repositories, update packages & install pre-requisites for
 ## SSL certificate management.
@@ -153,8 +155,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       docker-compose-plugin \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-## Install developer CLIs that Ubuntu does not package (fnm, sops),
-## pulling the latest release binaries for the build host's architecture.
+## Install developer CLIs that Ubuntu does not package (sops),
+## pulling the latest release binary for the build host's architecture.
 ## NOTE: The latest version is resolved from the GitHub release page's
 ## 302 redirect (https://github.com/<owner>/<repo>/releases/latest) rather
 ## than the GitHub REST API, because unauthenticated api.github.com calls
@@ -169,14 +171,11 @@ RUN set -eux; \
     esac; \
     sops_ver="$(curl -fsS -o /dev/null -w '%{redirect_url}' https://github.com/getsops/sops/releases/latest | sed -E 's:.*/tag/v([^/]+)$:\1:')"; \
     curl -fsSL "https://github.com/getsops/sops/releases/download/v${sops_ver}/sops-v${sops_ver}.${sops_arch}" -o /usr/local/bin/sops; \
-    chmod +x /usr/local/bin/sops; \
-    curl -fsSL https://fnm.vercel.app/install -o /tmp/fnm-install.sh; \
-    bash /tmp/fnm-install.sh --install-dir /usr/local/bin --skip-shell; \
-    rm -f /tmp/fnm-install.sh
+    chmod +x /usr/local/bin/sops
 
 ## Install Neovim (latest stable) from the official GitHub release tarball.
 ## NOTE: Ubuntu's apt feed ships an outdated Neovim, so we pull the latest
-## stable release directly from GitHub, mirroring the sops/fnm approach above
+## stable release directly from GitHub, mirroring the sops approach above
 ## (version resolved from the release-page redirect, not the rate-limited API).
 ## See: https://github.com/neovim/neovim/releases/latest
 RUN set -eux; \
@@ -192,6 +191,22 @@ RUN set -eux; \
     tar -xzf /tmp/nvim.tar.gz -C /opt; \
     ln -s "/opt/nvim-linux-${nvim_arch}/bin/nvim" /usr/local/bin/nvim; \
     rm -f /tmp/nvim.tar.gz
+
+## Install asdf (pinned release binary) as the single version manager.
+## NOTE: The version comes from the ASDF_VERSION ARG at the top of this file.
+## The Go rewrite (0.16+) needs no shell integration - shims on PATH are
+## sufficient, so NodeJS/npm work from tasks, lifecycle hooks & docker exec too.
+RUN set -eux; \
+    case "$(uname -m)" in \
+      x86_64) asdf_arch=amd64 ;; \
+      aarch64) asdf_arch=arm64 ;; \
+      *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/asdf-vm/asdf/releases/download/v${ASDF_VERSION}/asdf-v${ASDF_VERSION}-linux-${asdf_arch}.tar.gz" \
+      -o /tmp/asdf.tar.gz; \
+    tar -xzf /tmp/asdf.tar.gz -C /usr/local/bin asdf; \
+    chmod 0755 /usr/local/bin/asdf; \
+    rm -f /tmp/asdf.tar.gz
 
 RUN useradd -m -s /usr/bin/fish "$USERNAME"
 
@@ -227,6 +242,16 @@ RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
     printf '%s\n' "$USERNAME ALL=(root) NOPASSWD: /usr/local/bin/docker-socket-init.sh" > /etc/sudoers.d/12-docker-socket-init && \
     chmod 0440 /etc/sudoers.d/12-docker-socket-init
 
+## Install the image's asdf defaults. Files under /etc/asdf are the system defaults;
+## the symlinks in $HOME make them the user's starting point while keeping
+## ~/.tool-versions, ~/.default-npm-packages & ~/.asdfrc trivially replaceable by
+## dotfiles (`ln -sf`) or editable in place for a custom default.
+COPY Shared/asdf/ /etc/asdf/
+RUN chown -R $USERNAME:$USERNAME /etc/asdf && \
+    ln -sfn /etc/asdf/.asdfrc /home/$USERNAME/.asdfrc && \
+    ln -sfn /etc/asdf/.tool-versions /home/$USERNAME/.tool-versions && \
+    ln -sfn /etc/asdf/.default-npm-packages /home/$USERNAME/.default-npm-packages
+
 ## Pre-create the targets of the named volumes mounted by the devcontainer.json
 ## template, including GCM's credential store.
 ## NOTE: Docker seeds a fresh named volume from the image path, so a missing path
@@ -234,6 +259,7 @@ RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
 ## refuses to widen permissions on an existing store.
 RUN mkdir -p \
       /home/$USERNAME/.cache \
+      /home/$USERNAME/.asdf/shims \
       /home/$USERNAME/.local/share/fish \
       /home/$USERNAME/.claude \
       /home/$USERNAME/.config/gh \
@@ -262,7 +288,8 @@ RUN printf '\n%s\n' '[ -r /etc/bash.bashrc.local ] && . /etc/bash.bashrc.local' 
 ## Projects can override any of these via remoteEnv/containerEnv in devcontainer.json,
 ## & dotfiles via ~/.config/fish/config.fish or ~/.bashrc.
 ENV SHELL=/usr/bin/fish \
-    FNM_DIR=/home/${USERNAME}/.local/share/fnm \
+    HOME=/home/${USERNAME} \
+    ASDF_DATA_DIR=/home/${USERNAME}/.asdf \
     EDITOR=nvim \
     VISUAL=nvim \
     XDG_CONFIG_HOME=/home/${USERNAME}/.config \
@@ -272,18 +299,24 @@ ENV SHELL=/usr/bin/fish \
     DOTNET_CLI_TELEMETRY_OPTOUT=true \
     CLAUDE_CONFIG_DIR=/home/${USERNAME}/.claude \
     SSL_CERT_DIR=/home/${USERNAME}/.aspnet/dev-certs/trust:/etc/ssl/certs \
-    PATH=/home/${USERNAME}/.dotnet/tools:/home/${USERNAME}/.local/bin:${PATH}
+    PATH=/home/${USERNAME}/.asdf/shims:/home/${USERNAME}/.dotnet/tools:/home/${USERNAME}/.local/bin:${PATH}
 
 USER $USERNAME
 
-## Set up NodeJS (Latest LTS).
-RUN fish -lc 'fnm install --lts; fnm default lts-latest'
+## Set up NodeJS via asdf. The major line is pinned in /etc/asdf/.tool-versions;
+## asdf resolves the newest release in that line, and asdf-nodejs installs the
+## globals from ~/.default-npm-packages (reshimming them automatically).
+RUN set -eux; \
+    NODE_VER="$(awk '$1 == "nodejs" { print $2; exit }' /etc/asdf/.tool-versions)"; \
+    test -n "$NODE_VER"; \
+    asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git; \
+    asdf install nodejs "$NODE_VER"
 
-## Set up AI CLI Harnesses & additional CLI tools as global NodeJS packages.
-RUN fish -lc 'fnm exec --using lts-latest npm install -g corepack@latest @opencode/cli @anthropic-ai/claude-code tree-sitter-cli'
+## Enable pnpm via corepack and expose its shim.
+RUN corepack enable pnpm && asdf reshim nodejs
 
-## Setup pnpm
-RUN fish -lc 'fnm exec --using lts-latest corepack enable pnpm'
+## Verify the shims work with no shell integration at all (/bin/sh, no login shell).
+RUN node --version && npm --version && pnpm --version
 
 ## Trust the ASP.NET Core Development SSL certificate.
 RUN fish -lc 'dotnet dev-certs https -t'

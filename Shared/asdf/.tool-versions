@@ -1,0 +1,8 @@
+# Image default runtime pins: one line per tool, pinned to a major line.
+# asdf resolves the newest release within that line at install time, so there
+# is no version lookup or placeholder substitution in the Dockerfile.
+# Bump a pin by editing its line here (Dependabot cannot update .tool-versions).
+# Personal dotfiles can replace ~/.tool-versions with their own file or symlink.
+# Future runtimes get their own line here, but the image build installs only
+# nodejs until their build dependencies are added.
+nodejs 24

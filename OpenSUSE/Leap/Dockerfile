@@ -8,6 +8,8 @@
 FROM opensuse/leap:16.1@sha256:90af7b645d646c8c48d562039294e7073ffee7597752b5d447505171d7d1a446
 
 ARG USERNAME=developer
+## Single place to bump the pinned asdf version (used by the download below).
+ARG ASDF_VERSION=0.20.2
 
 ## Refresh software repositories & install pre-requisites for
 ## SSL certificate management.
@@ -89,7 +91,6 @@ RUN zypper -n in --no-recommends \
       git \
       lazygit \
       neovim \
-      fnm \
       sops \
       gh \
       sqlite3 \
@@ -103,6 +104,23 @@ RUN zypper -n in --no-recommends \
       docker-buildx \
       docker-compose \
     && zypper -n clean -a
+
+## Install asdf (pinned release binary) as the single version manager.
+## NOTE: Leap's official repos do not package asdf (unlike Tumbleweed), so the
+## release binary is pinned via the ASDF_VERSION ARG at the top of this file.
+## The Go rewrite (0.16+) needs no shell integration - shims on PATH are
+## sufficient, so NodeJS/npm work from tasks, lifecycle hooks & docker exec too.
+RUN set -eux; \
+    case "$(uname -m)" in \
+      x86_64) asdf_arch=amd64 ;; \
+      aarch64) asdf_arch=arm64 ;; \
+      *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/asdf-vm/asdf/releases/download/v${ASDF_VERSION}/asdf-v${ASDF_VERSION}-linux-${asdf_arch}.tar.gz" \
+      -o /tmp/asdf.tar.gz; \
+    tar -xzf /tmp/asdf.tar.gz -C /usr/local/bin asdf; \
+    chmod 0755 /usr/local/bin/asdf; \
+    rm -f /tmp/asdf.tar.gz
 
 RUN useradd -m -s /usr/bin/fish "$USERNAME"
 
@@ -139,6 +157,16 @@ RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
     printf '%s\n' "$USERNAME ALL=(root) NOPASSWD: /usr/local/bin/docker-socket-init.sh" > /etc/sudoers.d/12-docker-socket-init && \
     chmod 0440 /etc/sudoers.d/12-docker-socket-init
 
+## Install the image's asdf defaults. Files under /etc/asdf are the system defaults;
+## the symlinks in $HOME make them the user's starting point while keeping
+## ~/.tool-versions, ~/.default-npm-packages & ~/.asdfrc trivially replaceable by
+## dotfiles (`ln -sf`) or editable in place for a custom default.
+COPY Shared/asdf/ /etc/asdf/
+RUN chown -R $USERNAME:$USERNAME /etc/asdf && \
+    ln -sfn /etc/asdf/.asdfrc /home/$USERNAME/.asdfrc && \
+    ln -sfn /etc/asdf/.tool-versions /home/$USERNAME/.tool-versions && \
+    ln -sfn /etc/asdf/.default-npm-packages /home/$USERNAME/.default-npm-packages
+
 ## Pre-create the targets of the named volumes mounted by the devcontainer.json
 ## template, including GCM's credential store.
 ## NOTE: Docker seeds a fresh named volume from the image path, so a missing path
@@ -146,6 +174,7 @@ RUN chmod 0755 /usr/local/bin/docker-socket-init.sh && \
 ## refuses to widen permissions on an existing store.
 RUN mkdir -p \
       /home/$USERNAME/.cache \
+      /home/$USERNAME/.asdf/shims \
       /home/$USERNAME/.local/share/fish \
       /home/$USERNAME/.claude \
       /home/$USERNAME/.config/gh \
@@ -175,7 +204,8 @@ COPY Shared/bash.bashrc.local /etc/bash.bashrc.local
 ## Projects can override any of these via remoteEnv/containerEnv in devcontainer.json,
 ## & dotfiles via ~/.config/fish/config.fish or ~/.bashrc.
 ENV SHELL=/usr/bin/fish \
-    FNM_DIR=/home/${USERNAME}/.local/share/fnm \
+    HOME=/home/${USERNAME} \
+    ASDF_DATA_DIR=/home/${USERNAME}/.asdf \
     EDITOR=nvim \
     VISUAL=nvim \
     XDG_CONFIG_HOME=/home/${USERNAME}/.config \
@@ -185,18 +215,24 @@ ENV SHELL=/usr/bin/fish \
     DOTNET_CLI_TELEMETRY_OPTOUT=true \
     CLAUDE_CONFIG_DIR=/home/${USERNAME}/.claude \
     SSL_CERT_DIR=/home/${USERNAME}/.aspnet/dev-certs/trust:/etc/ssl/certs \
-    PATH=/home/${USERNAME}/.dotnet/tools:/home/${USERNAME}/.local/bin:${PATH}
+    PATH=/home/${USERNAME}/.asdf/shims:/home/${USERNAME}/.dotnet/tools:/home/${USERNAME}/.local/bin:${PATH}
 
 USER $USERNAME
 
-## Set up NodeJS (Latest LTS).
-RUN fish -lc 'fnm install --lts; fnm default lts-latest'
+## Set up NodeJS via asdf. The major line is pinned in /etc/asdf/.tool-versions;
+## asdf resolves the newest release in that line, and asdf-nodejs installs the
+## globals from ~/.default-npm-packages (reshimming them automatically).
+RUN set -eux; \
+    NODE_VER="$(awk '$1 == "nodejs" { print $2; exit }' /etc/asdf/.tool-versions)"; \
+    test -n "$NODE_VER"; \
+    asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git; \
+    asdf install nodejs "$NODE_VER"
 
-## Set up AI CLI Harnesses & additional CLI tools as global NodeJS packages.
-RUN fish -lc 'fnm exec --using lts-latest npm install -g corepack@latest @opencode/cli @anthropic-ai/claude-code tree-sitter-cli'
+## Enable pnpm via corepack and expose its shim.
+RUN corepack enable pnpm && asdf reshim nodejs
 
-## Setup pnpm
-RUN fish -lc 'fnm exec --using lts-latest corepack enable pnpm'
+## Verify the shims work with no shell integration at all (/bin/sh, no login shell).
+RUN node --version && npm --version && pnpm --version
 
 ## Trust the ASP.NET Core Development SSL certificate.
 RUN fish -lc 'dotnet dev-certs https -t'
