@@ -342,13 +342,8 @@ jobs:
           image: ${{ steps.version.outputs.repo }}:${{ github.sha }}
           image-report: trivy-os-pkgs-report.json
           patched-tag: copa-${{ github.sha }}
-          # Pin Copa explicitly; the action otherwise resolves "latest" from
-          # the GitHub API at runtime, which is an unpinned supply chain.
-          copa-version: 0.15.0
-          # Free extra headroom beyond the 5m default: zypper/dpkg refreshes on
-          # full distro images can be slow.
+          copa-version: 0.16.0
           timeout: 15m
-          # OpenVEX record of remediated vulnerabilities (audit trail).
           output: vex-${{ matrix.flavor }}.json
           format: openvex
 
