@@ -1,4 +1,4 @@
-# 📦 VK's Devcontainers
+# ⛴  VK's Development Containers
 
 This repository contains personal container images for Devcontainers, tailored for
 AI-assisted .NET/NodeJS software development. It aims to provide a reproducible
