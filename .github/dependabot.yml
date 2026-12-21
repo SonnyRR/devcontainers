@@ -24,3 +24,10 @@ updates:
       - dependencies
       - docker
       - devbox
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: daily
+    labels:
+      - dependencies
+      - github-actions
